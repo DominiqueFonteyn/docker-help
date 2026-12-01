@@ -1,5 +1,7 @@
 using System.Text.Json.Serialization;
+using DockerHelper.Api.Data;
 using DockerHelper.Api.Services;
+using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -13,6 +15,12 @@ builder.Services
 builder.Services.AddOpenApi();
 builder.Services.AddSingleton<IDockerfileValidator, DockerfileValidator>();
 
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' is not configured.");
+
+builder.Services.AddDbContext<DockerHelperDbContext>(options =>
+    options.UseNpgsql(connectionString));
+
 builder.Services.AddCors(options =>
 {
     options.AddPolicy("FrontendDev", policy =>
@@ -24,6 +32,19 @@ builder.Services.AddCors(options =>
 });
 
 var app = builder.Build();
+
+using (var scope = app.Services.CreateScope())
+{
+    var dbContext = scope.ServiceProvider.GetRequiredService<DockerHelperDbContext>();
+    try
+    {
+        await dbContext.Database.EnsureCreatedAsync();
+    }
+    catch (Exception ex) when (app.Environment.IsDevelopment())
+    {
+        app.Logger.LogWarning(ex, "Could not initialize the PostgreSQL database on startup.");
+    }
+}
 
 if (app.Environment.IsDevelopment())
 {

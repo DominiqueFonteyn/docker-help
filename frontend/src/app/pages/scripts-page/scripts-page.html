@@ -1,0 +1,98 @@
+<section class="space-y-6">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <div>
+      <h2 class="text-xl font-semibold tracking-tight text-white">Saved Docker Scripts</h2>
+      <p class="mt-1 text-sm text-slate-400">
+        Browse Dockerfiles stored in the database or open one in the editor.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        data-testid="refresh-scripts-btn"
+        (click)="loadScripts()"
+        [disabled]="isLoading()"
+        class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+      >
+        Refresh
+      </button>
+      <a
+        routerLink="/"
+        class="rounded-xl bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-sky-400"
+      >
+        New Script
+      </a>
+    </div>
+  </div>
+
+  @if (isLoading()) {
+    <div
+      data-testid="scripts-loading"
+      class="rounded-2xl border border-slate-800 bg-slate-900/80 p-10 text-center text-sm text-slate-400"
+    >
+      Loading saved scripts...
+    </div>
+  } @else if (errorMessage(); as err) {
+    <div
+      data-testid="scripts-error"
+      class="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-sm text-rose-200"
+    >
+      <p class="font-semibold text-rose-300">Failed to Load Scripts</p>
+      <p class="mt-1">{{ err }}</p>
+    </div>
+  } @else if (scripts().length === 0) {
+    <div
+      data-testid="scripts-empty"
+      class="flex flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 bg-slate-900/50 px-6 py-16 text-center"
+    >
+      <p class="text-base font-medium text-slate-200">No saved scripts yet</p>
+      <p class="mt-1 max-w-sm text-sm text-slate-400">
+        Write a Dockerfile in the editor and click Save Script to store it in the database.
+      </p>
+      <a
+        routerLink="/"
+        class="mt-5 rounded-xl bg-sky-500 px-4 py-2 text-sm font-semibold text-slate-950 transition hover:bg-sky-400"
+      >
+        Go to Editor
+      </a>
+    </div>
+  } @else {
+    <div data-testid="scripts-list" class="grid gap-4">
+      @for (item of scripts(); track item.id) {
+        <article
+          data-testid="script-card"
+          class="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 shadow-lg shadow-black/20"
+        >
+          <div
+            class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-5 py-3.5"
+          >
+            <div class="flex flex-wrap items-center gap-2.5">
+              <h3 class="text-base font-semibold text-white">{{ item.name }}</h3>
+              <span class="rounded bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-400">
+                {{ lineCount(item.script) }} {{ lineCount(item.script) === 1 ? 'line' : 'lines' }}
+              </span>
+            </div>
+
+            <div class="flex items-center gap-3">
+              <span class="text-xs text-slate-400">
+                Saved {{ item.createdAtUtc | date: 'medium' }}
+              </span>
+              <a
+                [routerLink]="['/']"
+                [queryParams]="{ scriptId: item.id }"
+                class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-sky-300 transition hover:bg-slate-700 hover:text-sky-200"
+              >
+                Open in Editor
+              </a>
+            </div>
+          </div>
+
+          <pre
+            class="max-h-72 overflow-auto bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-200"
+          ><code>{{ item.script }}</code></pre>
+        </article>
+      }
+    </div>
+  }
+</section>
