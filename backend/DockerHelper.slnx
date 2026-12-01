@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="DockerHelper.Api.Tests/DockerHelper.Api.Tests.csproj" />
+  <Project Path="DockerHelper.Api/DockerHelper.Api.csproj" />
+</Solution>
