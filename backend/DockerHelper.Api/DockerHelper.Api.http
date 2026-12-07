@@ -1,6 +1,0 @@
-@DockerHelper.Api_HostAddress = http://localhost:5100
-
-GET {{DockerHelper.Api_HostAddress}}/weatherforecast/
-Accept: application/json
-
-###
