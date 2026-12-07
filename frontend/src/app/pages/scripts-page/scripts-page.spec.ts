@@ -53,6 +53,15 @@ describe('ScriptsPage', () => {
     expect(compiled.textContent).toContain('Node Alpine');
     expect(compiled.textContent).toContain('FROM node:22-alpine');
     expect(compiled.textContent).toContain('Alpine Base');
+
+    const editLinks = compiled.querySelectorAll('a[data-testid="edit-script-link"]');
+    const deleteLinks = compiled.querySelectorAll('a[data-testid="delete-script-link"]');
+    expect(editLinks.length).toBe(2);
+    expect(deleteLinks.length).toBe(2);
+    expect(editLinks[0].getAttribute('href')).toBe('/scripts/2/edit');
+    expect(deleteLinks[0].getAttribute('href')).toBe('/scripts/2/delete');
+    expect(editLinks[1].getAttribute('href')).toBe('/scripts/1/edit');
+    expect(deleteLinks[1].getAttribute('href')).toBe('/scripts/1/delete');
   });
 
   it('should render empty state when no scripts exist', async () => {

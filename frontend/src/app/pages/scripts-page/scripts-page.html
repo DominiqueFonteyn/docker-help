@@ -3,7 +3,7 @@
     <div>
       <h2 class="text-xl font-semibold tracking-tight text-white">Saved Docker Scripts</h2>
       <p class="mt-1 text-sm text-slate-400">
-        Browse Dockerfiles stored in the database or open one in the editor.
+        Browse, edit, or delete Dockerfiles stored in the database.
       </p>
     </div>
 
@@ -25,6 +25,22 @@
       </a>
     </div>
   </div>
+
+  @if (deletedScriptName(); as deletedName) {
+    <div
+      data-testid="delete-confirmation-banner"
+      class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-5 py-3.5 text-sm text-emerald-200"
+    >
+      <span>Deleted "{{ deletedName }}" from the database.</span>
+      <button
+        type="button"
+        (click)="dismissDeletedBanner()"
+        class="rounded-lg px-2.5 py-1 text-xs font-medium text-emerald-300 transition hover:bg-emerald-500/20"
+      >
+        Dismiss
+      </button>
+    </div>
+  }
 
   @if (isLoading()) {
     <div
@@ -74,10 +90,24 @@
               </span>
             </div>
 
-            <div class="flex items-center gap-3">
-              <span class="text-xs text-slate-400">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="mr-1 text-xs text-slate-400">
                 Saved {{ item.createdAtUtc | date: 'medium' }}
               </span>
+              <a
+                [routerLink]="['/scripts', item.id, 'edit']"
+                data-testid="edit-script-link"
+                class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-emerald-300 transition hover:bg-slate-700 hover:text-emerald-200"
+              >
+                Edit
+              </a>
+              <a
+                [routerLink]="['/scripts', item.id, 'delete']"
+                data-testid="delete-script-link"
+                class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-1.5 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20 hover:text-rose-200"
+              >
+                Delete
+              </a>
               <a
                 [routerLink]="['/']"
                 [queryParams]="{ scriptId: item.id }"

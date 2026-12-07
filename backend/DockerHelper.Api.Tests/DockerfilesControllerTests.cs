@@ -121,4 +121,141 @@ public class DockerfilesControllerTests
         var missingResult = await controller.GetById(9999, CancellationToken.None);
         Assert.IsType<NotFoundResult>(missingResult.Result);
     }
+
+    [Fact]
+    public async Task Update_ValidScript_UpdatesDatabaseAndReturnsOk()
+    {
+        await using var dbContext = CreateDbContext();
+        var createdAt = DateTimeOffset.UtcNow.AddHours(-1);
+        var entity = new DockerScript
+        {
+            Name = "Original Name",
+            Content = "FROM alpine:3.19",
+            CreatedAtUtc = createdAt
+        };
+        dbContext.DockerScripts.Add(entity);
+        await dbContext.SaveChangesAsync();
+
+        var controller = new DockerfilesController(new DockerfileValidator(), dbContext);
+        var actionResult = await controller.Update(
+            entity.Id,
+            new UpdateDockerScriptRequest("  Updated Name  ", "FROM alpine:3.20\nCMD [\"sh\"]"),
+            CancellationToken.None);
+
+        var okResult = Assert.IsType<OkObjectResult>(actionResult.Result);
+        var response = Assert.IsType<DockerScriptResponse>(okResult.Value);
+
+        Assert.Equal(entity.Id, response.Id);
+        Assert.Equal("Updated Name", response.Name);
+        Assert.Equal("FROM alpine:3.20\nCMD [\"sh\"]", response.Script);
+        Assert.Equal(createdAt, response.CreatedAtUtc);
+
+        var updated = await dbContext.DockerScripts.SingleAsync();
+        Assert.Equal("Updated Name", updated.Name);
+        Assert.Equal("FROM alpine:3.20\nCMD [\"sh\"]", updated.Content);
+        Assert.Equal(createdAt, updated.CreatedAtUtc);
+    }
+
+    [Fact]
+    public async Task Update_MissingScript_ReturnsNotFound()
+    {
+        await using var dbContext = CreateDbContext();
+        var controller = new DockerfilesController(new DockerfileValidator(), dbContext);
+
+        var actionResult = await controller.Update(
+            9999,
+            new UpdateDockerScriptRequest("Updated Name", "FROM alpine:3.20"),
+            CancellationToken.None);
+
+        Assert.IsType<NotFoundResult>(actionResult.Result);
+    }
+
+    [Theory]
+    [InlineData(null, "FROM alpine:3.20")]
+    [InlineData("", "FROM alpine:3.20")]
+    [InlineData("   ", "FROM alpine:3.20")]
+    [InlineData("Valid Name", null)]
+    [InlineData("Valid Name", "")]
+    [InlineData("Valid Name", "   \n  ")]
+    public async Task Update_MissingNameOrScript_ReturnsBadRequest(string? name, string? script)
+    {
+        await using var dbContext = CreateDbContext();
+        var entity = new DockerScript
+        {
+            Name = "Original Name",
+            Content = "FROM alpine:3.19",
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+        dbContext.DockerScripts.Add(entity);
+        await dbContext.SaveChangesAsync();
+
+        var controller = new DockerfilesController(new DockerfileValidator(), dbContext);
+        var actionResult = await controller.Update(
+            entity.Id,
+            new UpdateDockerScriptRequest(name, script),
+            CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(actionResult.Result);
+
+        var unchanged = await dbContext.DockerScripts.SingleAsync();
+        Assert.Equal("Original Name", unchanged.Name);
+        Assert.Equal("FROM alpine:3.19", unchanged.Content);
+    }
+
+    [Fact]
+    public async Task Update_NameExceedingMaxLength_ReturnsBadRequest()
+    {
+        await using var dbContext = CreateDbContext();
+        var entity = new DockerScript
+        {
+            Name = "Original Name",
+            Content = "FROM alpine:3.19",
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+        dbContext.DockerScripts.Add(entity);
+        await dbContext.SaveChangesAsync();
+
+        var controller = new DockerfilesController(new DockerfileValidator(), dbContext);
+        var tooLongName = new string('a', 201);
+        var actionResult = await controller.Update(
+            entity.Id,
+            new UpdateDockerScriptRequest(tooLongName, "FROM alpine:3.20"),
+            CancellationToken.None);
+
+        Assert.IsType<BadRequestObjectResult>(actionResult.Result);
+
+        var unchanged = await dbContext.DockerScripts.SingleAsync();
+        Assert.Equal("Original Name", unchanged.Name);
+    }
+
+    [Fact]
+    public async Task Delete_ExistingScript_RemovesFromDatabaseAndReturnsNoContent()
+    {
+        await using var dbContext = CreateDbContext();
+        var entity = new DockerScript
+        {
+            Name = "To Delete",
+            Content = "FROM alpine:3.20",
+            CreatedAtUtc = DateTimeOffset.UtcNow
+        };
+        dbContext.DockerScripts.Add(entity);
+        await dbContext.SaveChangesAsync();
+
+        var controller = new DockerfilesController(new DockerfileValidator(), dbContext);
+        var result = await controller.Delete(entity.Id, CancellationToken.None);
+
+        Assert.IsType<NoContentResult>(result);
+        Assert.Empty(dbContext.DockerScripts);
+    }
+
+    [Fact]
+    public async Task Delete_MissingScript_ReturnsNotFound()
+    {
+        await using var dbContext = CreateDbContext();
+        var controller = new DockerfilesController(new DockerfileValidator(), dbContext);
+
+        var result = await controller.Delete(9999, CancellationToken.None);
+
+        Assert.IsType<NotFoundResult>(result);
+    }
 }

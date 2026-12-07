@@ -1,6 +1,6 @@
 import { DatePipe } from '@angular/common';
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { DockerScriptsService, SavedDockerScript } from '../../docker-scripts.service';
 
 @Component({
@@ -10,13 +10,34 @@ import { DockerScriptsService, SavedDockerScript } from '../../docker-scripts.se
 })
 export class ScriptsPage implements OnInit {
   private readonly scriptsService = inject(DockerScriptsService);
+  private readonly router = inject(Router);
 
   protected readonly scripts = signal<SavedDockerScript[]>([]);
   protected readonly isLoading = signal(true);
   protected readonly errorMessage = signal<string | null>(null);
+  protected readonly deletedScriptName = signal<string | null>(null);
+
+  constructor() {
+    const navState = this.router.currentNavigation()?.extras.state as
+      | { deletedScriptName?: unknown }
+      | undefined;
+    const stateName =
+      typeof navState?.deletedScriptName === 'string'
+        ? navState.deletedScriptName
+        : typeof history.state?.deletedScriptName === 'string'
+          ? history.state.deletedScriptName
+          : null;
+    if (stateName) {
+      this.deletedScriptName.set(stateName);
+    }
+  }
 
   ngOnInit(): void {
     this.loadScripts();
+  }
+
+  protected dismissDeletedBanner(): void {
+    this.deletedScriptName.set(null);
   }
 
   protected loadScripts(): void {

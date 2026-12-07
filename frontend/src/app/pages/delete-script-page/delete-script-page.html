@@ -1,0 +1,103 @@
+<section class="mx-auto max-w-3xl space-y-6">
+  <div>
+    <a
+      routerLink="/scripts"
+      data-testid="back-to-scripts-link"
+      class="inline-flex items-center gap-1.5 text-xs font-medium text-sky-400 transition hover:text-sky-300"
+    >
+      &larr; Back to Saved Scripts
+    </a>
+    <h2 class="mt-1 text-xl font-semibold tracking-tight text-white">Delete Docker Script</h2>
+  </div>
+
+  @if (isLoading()) {
+    <div
+      data-testid="delete-loading"
+      class="rounded-2xl border border-slate-800 bg-slate-900/80 p-10 text-center text-sm text-slate-400"
+    >
+      Loading script...
+    </div>
+  } @else if (loadErrorMessage(); as loadErr) {
+    <div
+      data-testid="delete-load-error"
+      class="rounded-2xl border border-rose-500/30 bg-rose-500/10 p-6 text-sm text-rose-200"
+    >
+      <p class="font-semibold text-rose-300">Unable to Delete Script</p>
+      <p class="mt-1">{{ loadErr }}</p>
+      <a
+        routerLink="/scripts"
+        class="mt-4 inline-block rounded-xl bg-slate-800 px-4 py-2 text-xs font-medium text-slate-200 transition hover:bg-slate-700"
+      >
+        Return to Saved Scripts
+      </a>
+    </div>
+  } @else if (script(); as item) {
+    <div
+      class="overflow-hidden rounded-2xl border border-rose-500/30 bg-slate-900/80 shadow-xl shadow-black/20"
+    >
+      <div class="border-b border-rose-500/20 bg-rose-500/10 px-6 py-4">
+        <h3 class="text-base font-semibold text-rose-200">Confirm permanent deletion</h3>
+        <p class="mt-1 text-sm text-rose-200/80">
+          Are you sure you want to delete <span class="font-semibold text-white">"{{ item.name }}"</span>?
+          This action cannot be undone.
+        </p>
+      </div>
+
+      <div class="space-y-4 p-6">
+        <div class="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
+          <div class="flex items-center gap-2">
+            <span class="font-medium text-slate-200">{{ item.name }}</span>
+            <span class="rounded bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-400">
+              {{ lineCount(item.script) }} {{ lineCount(item.script) === 1 ? 'line' : 'lines' }}
+            </span>
+          </div>
+          <span>Saved {{ item.createdAtUtc | date: 'medium' }}</span>
+        </div>
+
+        <pre
+          data-testid="delete-script-preview"
+          class="max-h-80 overflow-auto rounded-xl border border-slate-800 bg-slate-950 p-4 font-mono text-xs leading-relaxed text-slate-200"
+        ><code>{{ item.script }}</code></pre>
+
+        @if (deleteErrorMessage(); as delErr) {
+          <p
+            data-testid="delete-error"
+            class="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 text-xs text-rose-200"
+          >
+            {{ delErr }}
+          </p>
+        }
+
+        <div class="flex flex-wrap items-center justify-end gap-3 pt-2">
+          <a
+            routerLink="/scripts"
+            data-testid="cancel-delete-link"
+            class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-slate-200 transition hover:bg-slate-700"
+          >
+            Cancel
+          </a>
+          <a
+            [routerLink]="['/scripts', item.id, 'edit']"
+            data-testid="edit-instead-link"
+            class="rounded-xl border border-slate-700 bg-slate-800 px-4 py-2 text-sm font-medium text-sky-300 transition hover:bg-slate-700 hover:text-sky-200"
+          >
+            Edit Instead
+          </a>
+          <button
+            type="button"
+            data-testid="confirm-delete-btn"
+            (click)="confirmDelete()"
+            [disabled]="isDeleting()"
+            class="inline-flex items-center justify-center rounded-xl bg-rose-500 px-5 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-400 focus:outline-none focus:ring-2 focus:ring-rose-400 focus:ring-offset-2 focus:ring-offset-slate-900 disabled:cursor-not-allowed disabled:opacity-60"
+          >
+            @if (isDeleting()) {
+              <span>Deleting...</span>
+            } @else {
+              <span>Delete Script</span>
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+</section>
